@@ -5,8 +5,7 @@ on:
     - cron: '41 5 * * 1'
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: sync-upstream
@@ -14,11 +13,38 @@ concurrency:
 
 jobs:
   sync:
-    if: github.repository == 'gbagnoli/Dobbelt-Pi-hole'
+    if: github.repository == 'gbagnoli/Dobbelt-Pi-hole' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.sync.outputs.revision }}
     steps:
       - name: Sync the fork default branch
+        id: sync
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/merge-upstream" -f "branch=$DEFAULT_BRANCH"
+        shell: bash
+        run: |
+          branch_ref="repos/$GITHUB_REPOSITORY/git/ref/heads/$DEFAULT_BRANCH"
+          before=$(gh api "$branch_ref" --jq .object.sha)
+          gh api --method POST "repos/$GITHUB_REPOSITORY/merge-upstream" -f "branch=$DEFAULT_BRANCH"
+          after=$(gh api "$branch_ref" --jq .object.sha)
+          if [[ ! "$after" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Could not resolve the synced branch commit" >&2
+            exit 1
+          fi
+          if [[ "$before" != "$after" ]]; then
+            printf 'revision=%s\n' "$after" >> "$GITHUB_OUTPUT"
+          fi
+
+  image:
+    needs: sync
+    if: needs.sync.outputs.revision != ''
+    uses: ./.github/workflows/dashboard-image.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      revision: ${{ needs.sync.outputs.revision }}

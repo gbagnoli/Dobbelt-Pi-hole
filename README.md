@@ -339,8 +339,10 @@ own license.
 ## Fork image releases and upstream sync
 
 Pull requests build and test the static dashboard image on AMD64 and ARM64.
-A `dashboard-v*` tag on the fork publishes both platforms under
-`ghcr.io/gbagnoli/dobbelt-pi-hole`. The workflow summary lists the image digest
+Pushes to the fork's `main` and upstream syncs that advance it publish both
+platforms under `ghcr.io/gbagnoli/dobbelt-pi-hole:sha-<commit>`. A manual
+Dashboard image run on `main` can republish that commit. A `dashboard-v*`
+Git tag publishes a named release. The workflow summary lists the image digest
 for deployment. The container listens on port 8080 and serves dashboard
 assets. Put it behind the HTTPS proxy that owns authentication and the
 numbered Pi-hole API routes. Supply the configured `index.html` at
