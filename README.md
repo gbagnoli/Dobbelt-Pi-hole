@@ -339,18 +339,17 @@ own license.
 ## Fork image releases and upstream sync
 
 Pull requests build and test the static dashboard image on AMD64 and ARM64.
-Pushes to the fork's `main` and upstream syncs that advance it publish both
-platforms under `ghcr.io/gbagnoli/dobbelt-pi-hole:sha-<commit>`. A manual
-Dashboard image run on `main` can republish that commit. A `dashboard-v*`
+Pushes to the fork's maintained default branch (`feat/proxy-auth-single-instance`)
+and upstream syncs that advance it publish both platforms under
+`ghcr.io/gbagnoli/dobbelt-pi-hole:sha-<commit>`. A manual Dashboard image run
+on that branch can republish the selected commit. A `dashboard-v*`
 Git tag publishes a named release. The workflow summary lists the image digest
 for deployment. The container listens on port 8080 and serves dashboard
 assets. Put it behind the HTTPS proxy that owns authentication and the
 numbered Pi-hole API routes. Supply the configured `index.html` at
 `/usr/share/nginx/html/index.html` for each deployment.
 
-Once the sync workflow is on the fork's default branch, GitHub can sync that
-branch weekly or on demand through its fork-sync API. Enable Actions on the
-fork if needed. Resolve conflicts on a reviewed branch. For unpublished
-feature branches, fetch the upstream repository and rebase locally before
-publishing. For shared feature branches, merge the updated default branch to
-preserve published history.
+The Sync upstream workflow runs weekly or on demand from the maintained default
+branch. It fetches `tursoe/Dobbelt-Pi-hole`'s `main` and merges it into the
+maintained branch with a normal push. The fork's `main` remains the upstream
+mirror. Conflicts and rejected pushes stop the sync before publication.
