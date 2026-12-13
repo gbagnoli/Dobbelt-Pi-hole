@@ -335,3 +335,20 @@ and redistributed in accordance with its terms. See `LICENSE`.
 For manual installations, download Chart.js separately as described in the
 setup instructions. The Docker image includes Chart.js. Chart.js is an independent third-party project with its
 own license.
+
+## Fork image releases and upstream sync
+
+Pull requests build and test the static dashboard image on AMD64 and ARM64.
+A `dashboard-v*` tag on the fork publishes both platforms under
+`ghcr.io/gbagnoli/dobbelt-pi-hole`. The workflow summary lists the image digest
+for deployment. The container listens on port 8080 and serves dashboard
+assets. Put it behind the HTTPS proxy that owns authentication and the
+numbered Pi-hole API routes. Supply the configured `index.html` at
+`/usr/share/nginx/html/index.html` for each deployment.
+
+Once the sync workflow is on the fork's default branch, GitHub can sync that
+branch weekly or on demand through its fork-sync API. Enable Actions on the
+fork if needed. Resolve conflicts on a reviewed branch. For unpublished
+feature branches, fetch the upstream repository and rebase locally before
+publishing. For shared feature branches, merge the updated default branch to
+preserve published history.
