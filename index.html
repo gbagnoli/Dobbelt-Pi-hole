@@ -28,7 +28,7 @@
 			Mangler filen, eller er et bidrag ugyldigt, fungerer de indbyggede sprog stadig.
 			Chart.js hentes separat. Se README.DA.md og bibliotekets egen licens.
 
-			Angiv DEFAULT_SERVER_COUNT (2–4) og DEFAULT_SERVERS herunder.
+			Angiv DEFAULT_SERVER_COUNT (1–4) og DEFAULT_SERVERS herunder.
 			Navne i browserens Indstillinger overstyrer standardnavnene lokalt.
 			API-stierne skal fortsat være opsat i nginx.
 		-->
@@ -1123,7 +1123,10 @@
 			};
 
 			// Standarder for alle klienter. Antallet styres kun her. Browserens Indstillinger kan overstyre navnene.
-			const DEFAULT_SERVER_COUNT = 2; // 2, 3 eller 4
+			const DEFAULT_SERVER_COUNT = 2; // 1, 2, 3 eller 4
+
+			// Enable only when the reverse proxy authorizes the page and every API request.
+			const PROXY_AUTHENTICATION = false;
 
 			const DEFAULT_SERVERS = [
 				{id: "1", label: "Pi-hole 1", base: "/api1", color: "c-1", chip: "s1"},
@@ -3378,7 +3381,7 @@
 				t && "object" == typeof t || (t = {});
 				const e = Array.isArray(t) ? t : Array.isArray(t.servers) ? t.servers : [];
 				return {
-					count: [2, 3, 4].includes(DEFAULT_SERVER_COUNT) ? DEFAULT_SERVER_COUNT : 2,
+					count: [1, 2, 3, 4].includes(DEFAULT_SERVER_COUNT) ? DEFAULT_SERVER_COUNT : 2,
 					startTab: typeof t.startTab === "string" ? t.startTab : "dashboard",
 					servers: DEFAULT_SERVERS.map(t => ({
 						...t,
@@ -3423,7 +3426,7 @@
 			const initialConfig = loadConfig(),
 				configuredServers = initialConfig.servers.map(t => ({
 					...t,
-					sid: storedValue("ph_sid_" + t.id, "sessionStorage") || null,
+					sid: PROXY_AUTHENTICATION ? null : storedValue("ph_sid_" + t.id, "sessionStorage") || null,
 					connected: !1,
 					checking: !0
 				})),
@@ -3550,7 +3553,7 @@
 				timeoutMs = 15000
 			} = {}) {
 				const headers = { "Content-Type": "application/json" };
-				if (server.sid) headers["X-FTL-SID"] = server.sid;
+				if (!PROXY_AUTHENTICATION && server.sid) headers["X-FTL-SID"] = server.sid;
 				const signal = AbortSignal.timeout(timeoutMs);
 				try {
 					const response = await fetch(server.base.replace(/\/$/, "") + endpoint, {
@@ -3605,7 +3608,7 @@
 			}
 			async function checkSession(server) {
 				server.sessionError = '';
-				if (!server.sid) { server.connected = false; server.checking = false; return; }
+				if (!PROXY_AUTHENTICATION && !server.sid) { server.connected = false; server.checking = false; return; }
 				server.checking = true;
 				try {
 					await apiCall(server, '/dns/blocking', { timeoutMs: 5000 });
@@ -3676,7 +3679,7 @@
 			async function switchTab(t, e = !0) {
 				// Genprøv bevarede sessioner højst hvert 30. sekund.
 				for (const server of state.servers) {
-					if (server.sid && !server.connected && !server.checking
+					if ((PROXY_AUTHENTICATION || server.sid) && !server.connected && !server.checking
 						&& Date.now() >= (server.sessionRetryAt || 0)) {
 						server.sessionCheck = checkSession(server).finally(renderPills);
 					}
@@ -3730,6 +3733,10 @@
 				return "all" === e ? state.servers : state.servers.filter(t => t.id === e);
 			}
 			function loginBoxHtml(t) {
+				if (PROXY_AUTHENTICATION) {
+					const status = t.checking ? "auth.checking" : t.connected ? "auth.connected" : "auth.notConnected";
+					return `<span class="badge ${t.connected ? "on" : ""}">${htmlMsg(status)}</span>${t.sessionError ? `<p class="sub">${escapeHtml(t.sessionError)}</p>` : ""}`;
+				}
 				return t.connected ? `<div class="row-inline">
 			<span class="badge on">${htmlMsg("auth.connected")}</span>
 			<button class="btn xs" data-logout="${t.id}">${htmlMsg("auth.logout")}</button>
@@ -3795,7 +3802,7 @@
 					o = !1;
 				n.innerHTML = l.map(t => {
 					const e = t.server;
-					if (!e.connected) return `<div class="card">\n\t\t\t\t\t\t<h2><span class="tag tag-${e.chip.slice(1)}">${escapeHtml(e.label)}</span></h2>\n\t\t\t\t\t\t<p class="sub">${htmlMsg("dashboard.notLoggedIn")}</p>\n\t\t\t\t\t\t${loginBoxHtml(e)}\n\t\t\t\t\t</div>`;
+					if (!e.connected) return `<div class="card">\n\t\t\t\t\t\t<h2><span class="tag tag-${e.chip.slice(1)}">${escapeHtml(e.label)}</span></h2>\n\t\t\t\t\t\t<p class="sub">${htmlMsg(PROXY_AUTHENTICATION ? "auth.notConnected" : "dashboard.notLoggedIn")}</p>\n\t\t\t\t\t\t${loginBoxHtml(e)}\n\t\t\t\t\t</div>`;
 					if (!t.summary) return `<div class="card"><h2><span class="tag tag-${e.chip.slice(1)}">${escapeHtml(e.label)}</span></h2><p class="empty">${htmlMsg("dashboard.statusUnavailable")}</p></div>`;
 					o = !0;
 					const n = t.summary.queries || {},
@@ -4153,7 +4160,7 @@
 						return "asc" === l ? s : -s;
 					});
 					const v = document.getElementById("qArea");
-					if (d(), !state.servers.some(t => t.connected)) return v.innerHTML = `<div class="empty">${htmlMsg("queries.loginRequired")}<br><br>${state.servers.map(loginBoxHtml).join("<br>")}</div>`, void bindLoginHandlers(v, u);
+					if (d(), !state.servers.some(t => t.connected)) return v.innerHTML = `<div class="empty">${htmlMsg(PROXY_AUTHENTICATION ? "auth.notConnected" : "queries.loginRequired")}<br><br>${state.servers.map(loginBoxHtml).join("<br>")}</div>`, void bindLoginHandlers(v, u);
 					if (0 === m.length) return void (v.innerHTML = `<p class="empty">${htmlMsg("queries.empty")}</p>`);
 					const y = pageSizeOf("qPageSize"),
 						f = Math.max(1, Math.ceil(m.length / y));
@@ -4283,7 +4290,7 @@
 							}
 						}
 					})), e !== state.renderGen) return;
-					if (!l) return t.innerHTML = `<div class="empty">${htmlMsg("domains.loginRequired")}<br><br>${state.servers.map(loginBoxHtml).join("<br>")}</div>`, void bindLoginHandlers(t, n);
+					if (!l) return t.innerHTML = `<div class="empty">${htmlMsg(PROXY_AUTHENTICATION ? "auth.notConnected" : "domains.loginRequired")}<br><br>${state.servers.map(loginBoxHtml).join("<br>")}</div>`, void bindLoginHandlers(t, n);
 					const r = [...a.values()].sort((t, e) => t.domain.localeCompare(e.domain, localeCode(), {
 						numeric: !0,
 						sensitivity: "base"
@@ -4552,7 +4559,7 @@
 							}
 						}
 					})), e !== state.renderGen) return;
-					if (!r) return t.innerHTML = `<div class="empty">${htmlMsg("hosts.loginRequired")}<br><br>${state.servers.map(loginBoxHtml).join("<br>")}</div>`, void bindLoginHandlers(t, () => switchTab("hosts", false));
+					if (!r) return t.innerHTML = `<div class="empty">${htmlMsg(PROXY_AUTHENTICATION ? "auth.notConnected" : "hosts.loginRequired")}<br><br>${state.servers.map(loginBoxHtml).join("<br>")}</div>`, void bindLoginHandlers(t, () => switchTab("hosts", false));
 					const o = [...i.values()];
 					!function e() {
 						const r = [...o].sort((t, e) => {
@@ -4898,7 +4905,7 @@
 						}
 					})), e !== state.renderGen) return;
 					if (!i) {
-						const e = `<div class="empty">${htmlMsg("clients.loginRequired")}<br><br>${state.servers.map(loginBoxHtml).join("<br>")}</div>`;
+						const e = `<div class="empty">${htmlMsg(PROXY_AUTHENTICATION ? "auth.notConnected" : "clients.loginRequired")}<br><br>${state.servers.map(loginBoxHtml).join("<br>")}</div>`;
 						return t.innerHTML = e, s.innerHTML = "", void bindLoginHandlers(t, p);
 					}
 					n = [...l.values()];
@@ -4984,7 +4991,7 @@
 							}
 						}
 					})), e !== state.renderGen) return;
-					if (!a) return t.innerHTML = `<div class="empty">${htmlMsg("lists.loginRequired")}<br><br>${state.servers.map(loginBoxHtml).join("<br>")}</div>`, void bindLoginHandlers(t, n);
+					if (!a) return t.innerHTML = `<div class="empty">${htmlMsg(PROXY_AUTHENTICATION ? "auth.notConnected" : "lists.loginRequired")}<br><br>${state.servers.map(loginBoxHtml).join("<br>")}</div>`, void bindLoginHandlers(t, n);
 					const l = [...s.values()].sort((t, e) => t.address.localeCompare(e.address, localeCode()));
 					const showGroups = showGroupMemberships(l, loadedGroupEntries);
 					if (0 !== l.length) {
@@ -5066,10 +5073,10 @@
 					<ul>${state.servers.map(server => `<li><span class="server-chip ${escapeHtml(server.chip)}">${escapeHtml(server.label)}</span>: <code>${escapeHtml(server.base)}</code></li>`).join("")}</ul>
 					<p>${htmlMsg("settings.proxyExample")} <code>location /api1/ { proxy_pass https://pi-hole1.example.com/api/; ... }</code></p>
 					<p>${htmlMsg("settings.proxyConfiguration")}</p>
-					<h3>${htmlMsg("settings.appPasswordTitle")}</h3>
+					${PROXY_AUTHENTICATION ? "" : `<h3>${htmlMsg("settings.appPasswordTitle")}</h3>
 					<p>${htmlMsg("settings.appPasswordHelp")}</p>
 					<h3>${htmlMsg("settings.sessionsTitle")}</h3>
-					<p>${htmlMsg("settings.sessionsHelp")}</p>
+					<p>${htmlMsg("settings.sessionsHelp")}</p>`}
 				</div>
 			</details>
 			<div class="card">
@@ -5787,14 +5794,14 @@
 				const log = document.getElementById('gravLog' + server.id);
 				const last = document.getElementById('gravLast' + server.id);
 				const button = document.getElementById('gravBtn' + server.id);
-				const status = !server.connected ? msg('gravity.notLoggedIn')
+				const status = !server.connected ? msg(PROXY_AUTHENTICATION ? "auth.notConnected" : "gravity.notLoggedIn")
 					: run.running ? msg('gravity.running')
 						: run.error ? msg('gravity.error', { error: run.error })
 							: run.statusLoading ? msg('gravity.loading')
 								: run.statusError ? msg('gravity.error', { error: run.statusError })
 									: msg(run.status === 'done' ? 'gravity.done' : 'gravity.ready');
 				if (log) { log.innerHTML = ansiToHtml(run.rawLog) + (run.rawLog ? '\n' : '') + escapeHtml(status); log.scrollTop = log.scrollHeight; }
-				if (last) last.textContent = !server.connected ? msg('gravity.notLoggedIn')
+				if (last) last.textContent = !server.connected ? msg(PROXY_AUTHENTICATION ? "auth.notConnected" : "gravity.notLoggedIn")
 					: run.statusLoading ? msg('gravity.loading')
 						: run.statusError ? msg('gravity.statusError')
 							: (run.lastUpdate ? fmtDate(run.lastUpdate) : msg('common.unknown')) + (run.warnings?.length ? ' · ' + msg('gravity.completedWarnings', { count: fmtNum(run.warnings.length) }) : '');

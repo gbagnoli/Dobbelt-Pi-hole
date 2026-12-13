@@ -13,7 +13,7 @@
 # Hvorfor en proxy til dette: Kontrolpanelets JavaScript henter data fra
 # /api1/... til /api4/... som relative stier på samme domæne.
 # nginx videresender til de tilsvarende Pi-hole, så man undgår CORS.
-# Antallet sættes kun med DEFAULT_SERVER_COUNT i index.html (2, 3 eller 4).
+# Antallet sættes kun med DEFAULT_SERVER_COUNT i index.html (1, 2, 3 eller 4).
 # De første to proxyer er aktive; aktiver de kommenterede blokke efter behov.
 # Pi-holes CORS-håndtering er ikke konsekvent på tværs af alle endpoints.
 # Derfor er dette den enkleste måde at få en stabil løsning på.
@@ -54,7 +54,7 @@ server {
     add_header X-Frame-Options "DENY" always;
     add_header Referrer-Policy "same-origin" always;
 
-    # --- Reverse proxy til 2–4 Pi-hole installationer ---------------------------
+    # --- Reverse proxy til 1–4 Pi-hole installationer ---------------------------
     location /api1/ {
         proxy_pass https://pihole1.eksempel.dk/api/;
         proxy_ssl_verify off;              # Fjern hvis pihole1 har et offentligt (ikke selv-signeret) certifikat

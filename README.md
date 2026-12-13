@@ -4,7 +4,7 @@
 
 **v1.5.012**
 
-A lightweight dashboard for managing two, three or four Pi-hole v6 instances from one
+A lightweight dashboard for managing one to four Pi-hole v6 instances from one
 interface. The solution consists of a single self-contained `index.html` with
 no backend, database or build process. The browser communicates directly with
 the active Pi-hole instances' REST APIs through an nginx reverse proxy.
@@ -48,7 +48,7 @@ Chart.js is loaded as a separate local file and is only used for charts.
 
 ## Requirements
 
-- Two to four Pi-hole **v6** instances with the REST API. The dashboard does not work
+- One to four Pi-hole **v6** instances with the REST API. The dashboard does not work
   with the old Pi-hole v5 PHP API.
 - nginx or a similar reverse proxy in front of the dashboard. Requests to
   `/api1/...` and `/api2/...`, plus `/api3/...` and `/api4/...` when used,
@@ -112,10 +112,10 @@ See the [Docker project](https://github.com/tursoe/Dobbelt-Pi-hole-Docker) for a
 The number of active Pi-hole instances is set **only in `index.html`**:
 
 ```js
-const DEFAULT_SERVER_COUNT = 2; // 2, 3 eller 4
+const DEFAULT_SERVER_COUNT = 2; // 1, 2, 3 or 4
 ```
 
-The first two, three or four entries in `DEFAULT_SERVERS` are used. The API
+The first one to four entries in `DEFAULT_SERVERS` are used. The API
 paths are `/api1`, `/api2`, `/api3` and `/api4`; configure nginx with a proxy
 for each active instance. Actual host names or IP addresses belong in nginx,
 not in the browser settings.
@@ -268,6 +268,18 @@ Setup instructions and nginx examples are available in Danish and English:
 | English | [README.md](README.md) | [nginx.conf.example](nginx.conf.example) |
 | Dansk | [README.DA.md](README.DA.md) | [nginx.conf.DA.example](nginx.conf.DA.example) |
 
+## Proxy authentication
+
+For a manually served dashboard, set `PROXY_AUTHENTICATION = true` only if a
+trusted reverse proxy authorizes every request to the dashboard and its API
+routes. The Pi-hole API must be reachable only through the trusted proxy and
+must accept its requests without a Pi-hole password or session ID. This mode
+probes each instance without a login form. The reverse proxy is responsible
+for authentication, authorization and browser-origin checks.
+
+For one instance, set `DEFAULT_SERVER_COUNT = 1` and configure only `/api1/`.
+The example Compose image has its own startup configuration.
+
 ## Security
 
 - API and login requests reject HTTP redirects. Configure nginx to proxy directly to the final Pi-hole API URL, including the correct HTTP or HTTPS scheme.
@@ -297,7 +309,7 @@ access control in front of it.
 - **v1.5.011:** Overview, groups and group memberships, CNAME records, Teleporter backups, a sequential Gravity queue, seen client cleanup and a configurable start tab. Expanded language template with English fallback for older language packs.
 - **v1.5.012:** Added Finnish, translated by Veli-Matti Posa.
 
-The dashboard supports two to four active instances. Additional instances
+The dashboard supports one to four active instances. Additional instances
 require both the matching server count in `index.html` and a proxy route in nginx.
 
 ## Contributing

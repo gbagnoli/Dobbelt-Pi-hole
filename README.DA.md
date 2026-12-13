@@ -4,7 +4,7 @@
 
 **v1.5.012**
 
-Et let kontrolpanel til samlet administration af to, tre eller fire Pi-hole v6-installationer.
+Et let kontrolpanel til samlet administration af en til fire Pi-hole v6-installationer.
 Løsningen består af én selvstændig `index.html` uden backend, database eller
 buildproces. Browseren kommunikerer direkte med de aktive Pi-hole-installationers
 REST API gennem en nginx reverse proxy.
@@ -112,10 +112,10 @@ Se [Dockerprojektet](https://github.com/tursoe/Dobbelt-Pi-hole-Docker) for flere
 Antallet af aktive Pi-hole sættes **kun i `index.html`**:
 
 ```js
-const DEFAULT_SERVER_COUNT = 2; // 2, 3 eller 4
+const DEFAULT_SERVER_COUNT = 2; // 1, 2, 3 eller 4
 ```
 
-De første to, tre eller fire poster i `DEFAULT_SERVERS` bruges. API-stierne er
+De første en til fire poster i `DEFAULT_SERVERS` bruges. API-stierne er
 `/api1`, `/api2`, `/api3` og `/api4`. nginx skal have en proxy til hver aktiv
 installation. De faktiske værtsnavne eller IP-adresser angives i nginx og ikke
 i browserens indstillinger.
@@ -294,7 +294,7 @@ adgangskontrol foran det.
 - **v1.5.011:** Overblik, grupper og gruppetilknytninger, CNAME, Teleporter-backup, sekventiel Gravity-kø, oprydning i sete klienter og valgfri startfane. Udvidet sprogskabelon med engelsk fallback for ældre sprogpakker.
 - **v1.5.012:** Finsk tilføjet, tak til Veli-Matti Posa.
 
-Kontrolpanelet understøtter to til fire aktive installationer. Ekstra
+Kontrolpanelet understøtter en til fire aktive installationer. Ekstra
 installationer kræver både det tilsvarende antal i `index.html` og en proxy i nginx.
 
 ## Bidrag

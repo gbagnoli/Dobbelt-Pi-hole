@@ -13,7 +13,7 @@
 # Why this proxy is required: The dashboard JavaScript fetches data from
 # /api1/... through /api4/... as relative paths on the same host. nginx then
 # forwards these requests to the corresponding Pi-hole instances, avoiding CORS
-# entirely. Set DEFAULT_SERVER_COUNT only in index.html (2, 3 or 4).
+# entirely. Set DEFAULT_SERVER_COUNT only in index.html (1, 2, 3 or 4).
 # The first two proxies are enabled; uncomment the additional blocks as needed.
 # Pi-hole's CORS handling is not consistent across all endpoints.
 # This is therefore the simplest way to achieve a stable setup.
@@ -53,7 +53,7 @@ server {
     add_header X-Frame-Options "DENY" always;
     add_header Referrer-Policy "same-origin" always;
 
-    # --- Reverse proxy to 2–4 Pi-hole instances ------------------
+    # --- Reverse proxy to 1–4 Pi-hole instances ------------------
     location /api1/ {
         proxy_pass https://pihole1.example.com/api/;
         proxy_ssl_verify off;              # Remove if pihole1 has a public, trusted certificate
