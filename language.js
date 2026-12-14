@@ -77,6 +77,7 @@ window.PIHOLE_LANGUAGES.de = {
     "dashboard.clientsSummary.other": "{count} aktiv / {total} insgesamt",
     "dashboard.details": "Details",
     "dashboard.disableAllBlocking": "Blockierung überall deaktivieren",
+    "dashboard.enableAllBlocking": "Blockierung überall aktivieren",
     "dashboard.disableBlocking": "Blockierung deaktivieren",
     "dashboard.enableBlocking": "Blockierung aktivieren",
     "dashboard.gravityUpdated": "Letzte Gravity-Aktualisierung",

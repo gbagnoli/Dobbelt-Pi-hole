@@ -89,6 +89,7 @@ window.PIHOLE_LANGUAGES.xx = {
     "dashboard.clientsSummary.other": "{count} active / {total} total",
     "dashboard.details": "details",
     "dashboard.disableAllBlocking": "Disable all blocking",
+    "dashboard.enableAllBlocking": "Enable all blocking",
     "dashboard.disableBlocking": "Disable blocking",
     "dashboard.enableBlocking": "Enable blocking",
     "dashboard.gravityUpdated": "Last Gravity update",
