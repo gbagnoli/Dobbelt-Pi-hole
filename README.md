@@ -341,9 +341,9 @@ own license.
 Pull requests build and test the static dashboard image on AMD64 and ARM64.
 Pushes to the fork's maintained default branch (`feat/proxy-auth-single-instance`)
 and upstream syncs that advance it publish both platforms under
-`ghcr.io/gbagnoli/dobbelt-pi-hole:sha-<commit>`. A manual Dashboard image run
-on that branch can republish the selected commit. A `dashboard-v*`
-Git tag publishes a named release. The workflow summary lists the image digest
+`ghcr.io/gbagnoli/dobbelt-pi-hole:sha-<commit>` and the rolling `latest` tag.
+A manual Dashboard image run on that branch also publishes both tags.
+A `dashboard-v*` Git tag publishes a named release without moving `latest`. The workflow summary lists the image digest
 for deployment. The container listens on port 8080 and serves dashboard
 assets. Put it behind the HTTPS proxy that owns authentication and the
 numbered Pi-hole API routes. Supply the configured `index.html` at
