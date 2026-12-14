@@ -1200,6 +1200,7 @@
 					"dashboard.clientsSummary.one": "{count} aktiv / {total} i alt",
 					"dashboard.clientsSummary.other": "{count} aktive / {total} i alt",
 					"dashboard.details": "detaljer",
+					"dashboard.disableAllBlocking": "Slå blokering fra på alle",
 					"dashboard.disableBlocking": "Slå blokering fra",
 					"dashboard.enableBlocking": "Slå blokering til",
 					"dashboard.gravityUpdated": "Sidste Gravity-opdatering",
@@ -1570,6 +1571,7 @@
 					"dashboard.clientsSummary.one": "{count} active / {total} total",
 					"dashboard.clientsSummary.other": "{count} active / {total} total",
 					"dashboard.details": "details",
+					"dashboard.disableAllBlocking": "Disable all blocking",
 					"dashboard.disableBlocking": "Disable blocking",
 					"dashboard.enableBlocking": "Enable blocking",
 					"dashboard.gravityUpdated": "Last Gravity update",
@@ -1940,6 +1942,7 @@
 					"dashboard.clientsSummary.one": "{count} aktiv / {total} totalt",
 					"dashboard.clientsSummary.other": "{count} aktive / {total} totalt",
 					"dashboard.details": "detaljar",
+					"dashboard.disableAllBlocking": "Slå av blokkering på alle",
 					"dashboard.disableBlocking": "Slå av blokkering",
 					"dashboard.enableBlocking": "Slå på blokkering",
 					"dashboard.gravityUpdated": "Siste Gravity-oppdatering",
@@ -2310,6 +2313,7 @@
 					"dashboard.clientsSummary.one": "{count} aktiv / {total} totalt",
 					"dashboard.clientsSummary.other": "{count} aktive / {total} totalt",
 					"dashboard.details": "detaljer",
+					"dashboard.disableAllBlocking": "Slå av blokkering på alle",
 					"dashboard.disableBlocking": "Slå av blokkering",
 					"dashboard.enableBlocking": "Slå på blokkering",
 					"dashboard.gravityUpdated": "Siste Gravity-oppdatering",
@@ -2680,6 +2684,7 @@
 					"dashboard.clientsSummary.one": "{count} aktiivinen / {total} yhteensä",
 					"dashboard.clientsSummary.other": "{count} aktiivista / {total} yhteensä",
 					"dashboard.details": "tiedot",
+					"dashboard.disableAllBlocking": "Poista esto kaikista",
 					"dashboard.disableBlocking": "Poista esto käytöstä",
 					"dashboard.enableBlocking": "Ota esto käyttöön",
 					"dashboard.gravityUpdated": "Viimeisin Gravity-päivitys",
@@ -3762,6 +3767,32 @@
 				});
 			}
 
+			let disablingAll = false;
+
+			async function disableAllBlocking(grid) {
+				if (disablingAll) return;
+				disablingAll = true;
+				for (const button of grid.querySelectorAll("[data-disable-all], [data-toggle-block]")) button.disabled = true;
+				try {
+					await Promise.all(state.servers.map(async server => {
+						try {
+							if (!server.connected) throw new AuthError(msg("auth.notConnected"));
+							const result = await apiCall(server, "/dns/blocking", {
+								method: "POST",
+								body: { blocking: false }
+							});
+							if (result?.blocking !== "disabled" && result?.blocking !== false) throw new Error(msg("common.invalidData"));
+							toast(msg("dashboard.blockingDisabledToast", { server: server.label }), "ok");
+						} catch (error) {
+							toast(msg("dashboard.serverError", { server: server.label, error: error.message }), "err");
+						}
+					}));
+				} finally {
+					disablingAll = false;
+					if (document.getElementById("dashGrid")) switchTab("dashboard", false);
+				}
+			}
+
 			async function renderDashboard(t, e) {
 				destroyDashboardCharts(), t.innerHTML = `<div class="grid cols-3" id="dashGrid" style="grid-template-columns:repeat(${state.servers.length + 1},minmax(0,1fr));"></div><div class="grid cols-2" id="dashDetailGrid" style="margin-top:14px;grid-template-columns:repeat(${state.servers.length},minmax(0,1fr));"></div><div id="dashChartArea" style="margin-top:14px;"></div>`;
 				const n = document.getElementById("dashGrid"),
@@ -3812,8 +3843,11 @@
 					const l = t.blocking && t.blocking.blocking,
 						d = !0 === l || "enabled" === l;
 					return `<div class="card">\n\t\t\t\t\t<h2 class="flex-between">\n\t\t\t\t\t\t<span><span class="tag tag-${e.chip.slice(1)}">${escapeHtml(e.label)}</span></span>\n\t\t\t\t\t\t<span class="badge ${d ? "on" : "off"}">${htmlMsg(d ? "dashboard.blockingEnabled" : "dashboard.blockingDisabled")}</span>\n\t\t\t\t\t</h2>\n\t\t\t\t\t<div class="big-num">${fmtNum(n.total)}</div>\n\t\t\t\t\t<div class="sub">${escapeHtml(msgCount("dashboard.queriesToday", n.total))}</div>\n\t\t\t\t\t<hr class="sep">\n\t\t\t\t\t<div class="stat-row"><span class="k">${htmlMsg("dashboard.blocked")}</span><span class="v">${fmtNum(n.blocked)} (${fmtPct(n.percent_blocked)})</span></div>\n\t\t\t\t\t<div class="stat-row"><span class="k">${htmlMsg("dashboard.blocklistDomains")}</span><span class="v">${fmtNum(s.domains_being_blocked)}</span></div>\n\t\t\t\t\t<div class="stat-row"><span class="k">${htmlMsg("dashboard.clients")}</span><span class="v">${escapeHtml(msgCount("dashboard.clientsSummary", a.active, { total: fmtNum(a.total) }))}</span></div>\n\t\t\t\t\t<div class="stat-row"><span class="k">${htmlMsg("dashboard.gravityUpdated")}</span><span class="v">${fmtDate(s.last_update)}</span></div>\n\t\t\t\t\t<hr class="sep">\n\t\t\t\t\t<div class="row-inline">\n\t\t\t\t\t\t<button class="btn xs ${d ? "danger" : "success"}" data-toggle-block="${e.id}" data-newstate="${d ? "off" : "on"}">\n\t\t\t\t\t\t${htmlMsg(d ? "dashboard.disableBlocking" : "dashboard.enableBlocking")}\n\t\t\t\t\t\t</button>\n\t\t\t\t\t\t<button class="btn xs" data-logout="${e.id}">${htmlMsg("dashboard.logout")}</button>\n\t\t\t\t\t</div>\n\t\t\t\t\t</div>`;
-				}).join("") + `<div class="card">\n\t\t\t\t<h2><span class="tag tag-combo">${htmlMsg("dashboard.total")}</span></h2>\n\t\t\t\t<div class="big-num">${o ? fmtNum(r) : "–"}</div>\n\t\t\t\t<div class="sub">${escapeHtml(msgCount("dashboard.totalQueriesToday", r))}</div>\n\t\t\t\t<hr class="sep">\n\t\t\t\t<div class="stat-row"><span class="k">${htmlMsg("dashboard.blockedTotal")}</span><span class="v">${o ? fmtNum(i) : "–"}</span></div>\n\t\t\t\t<div class="stat-row"><span class="k">${htmlMsg("dashboard.blockedPercent")}</span><span class="v">${o && r ? fmtPct(i / r * 100) : "–"}</span></div>\n\t\t\t\t<p class="sub" style="margin-top:10px;">${htmlMsg("dashboard.totalHint")}</p>\n\t\t\t\t</div>`, bindLoginHandlers(n, () => switchTab("dashboard"));
+				}).join("") + `<div class="card">\n\t\t\t\t<h2><span class="tag tag-combo">${htmlMsg("dashboard.total")}</span></h2>\n\t\t\t\t<div class="big-num">${o ? fmtNum(r) : "–"}</div>\n\t\t\t\t<div class="sub">${escapeHtml(msgCount("dashboard.totalQueriesToday", r))}</div>\n\t\t\t\t<hr class="sep">\n\t\t\t\t<div class="stat-row"><span class="k">${htmlMsg("dashboard.blockedTotal")}</span><span class="v">${o ? fmtNum(i) : "–"}</span></div>\n\t\t\t\t<div class="stat-row"><span class="k">${htmlMsg("dashboard.blockedPercent")}</span><span class="v">${o && r ? fmtPct(i / r * 100) : "–"}</span></div>\n\t\t\t\t<p class="sub" style="margin-top:10px;">${htmlMsg("dashboard.totalHint")}</p>
+					${state.servers.length > 1 ? `<button class="btn xs danger" data-disable-all ${!o || disablingAll ? "disabled" : ""}>${htmlMsg("dashboard.disableAllBlocking")}</button>` : ""}\n\t\t\t\t</div>`, bindLoginHandlers(n, () => switchTab("dashboard"));
+				n.querySelector("[data-disable-all]")?.addEventListener("click", () => disableAllBlocking(n));
 				for (const t of n.querySelectorAll("[data-toggle-block]")) t.addEventListener("click", async () => {
+					if (disablingAll) return;
 					const e = serverById(t.dataset.toggleBlock);
 					t.disabled = !0;
 					try {
@@ -4899,6 +4933,17 @@
 							try {
 								const e = await apiCall(t, "/clients/_suggestions");
 								r[t.id] = e.clients || [];
+								const local = await apiCall(t, "/config/dns/hosts").catch(() => null);
+								const machineNames = new Map();
+								for (const line of local?.config?.dns?.hosts || []) {
+									const [ip, ...names] = line.trim().split(/\s+/u);
+									const machine = names.find(name => name.endsWith(".ts.net"));
+									if (machine) machineNames.set(ip.toLowerCase(), machine.split(".")[0]);
+								}
+								for (const client of r[t.id]) {
+									const ip = String(client.hwaddr || "").replace(/^ip-/iu, "").toLowerCase();
+									if (machineNames.has(ip)) client.names = machineNames.get(ip);
+								}
 							} catch {
 								r[t.id] = [];
 							}
